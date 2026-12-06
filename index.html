@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JoiVis v.2 - Visualizer Generatetor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (16 Pilihan Font) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@700&family=Cinzel:wght@700&family=Dancing+Script:wght@700&family=Inter:wght@400;600;800&family=Montserrat:wght@700;900&family=Orbitron:wght@700;900&family=Oswald:wght@600&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@700;900&family=Righteous&family=Roboto:wght@700;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+        /* Range Slider Styling */
+        input[type="range"] {
+            accent-color: #8b5cf6;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Gemini API Key Modal (Pop-up) -->
+    <div id="apikey-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-gray-900 border border-gray-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-key text-violet-400"></i>
+                    <h2 class="text-sm font-bold text-gray-100">Pengaturan Gemini API Key</h2>
+                </div>
+                <button type="button" id="btn-close-apikey-modal" class="text-gray-400 hover:text-white transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <label for="gemini-api-key" class="block text-xs font-semibold text-gray-300">Masukkan API Key Anda</label>
+                <div class="flex items-center gap-1.5">
+                    <input type="password" id="gemini-api-key" placeholder="AIzaSy..." class="flex-1 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                    <button type="button" id="btn-toggle-apikey" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-2 rounded-lg text-xs transition cursor-pointer border border-gray-700" title="Tampilkan/Sembunyikan">
+                        <i class="fa-regular fa-eye" id="apikey-eye-icon"></i>
+                    </button>
+                </div>
+                <p class="text-[11px] text-gray-400">API Key disimpan secara lokal di browser Anda dan tidak dikirim ke server lain.</p>
+            </div>
+
+            <!-- Tutorial & Link -->
+            <div class="bg-gray-800/60 border border-gray-700/80 rounded-xl p-3.5 space-y-2">
+                <h3 class="text-xs font-semibold text-violet-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Cara Mendapatkan API Key Gratis:
+                </h3>
+                <ol class="text-[11px] text-gray-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                    <li>Buka halaman <strong>Google AI Studio</strong> melalui tautan di bawah.</li>
+                    <li>Login menggunakan akun Google Anda.</li>
+                    <li>Klik tombol <strong>"Create API key"</strong> (Buat kunci API).</li>
+                    <li>Salin (Copy) kode yang muncul, lalu tempel (Paste) pada kolom di atas.</li>
+                </ol>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center justify-center gap-2 w-full bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/40 text-xs font-semibold py-2 px-3 rounded-lg transition">
+                    <span>Buka Google AI Studio</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            </div>
+
+            <div class="flex justify-end pt-1">
+                <button type="button" id="btn-save-apikey-modal" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-lg cursor-pointer transition">
+                    Simpan & Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-gray-900 border-b border-gray-800 px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-violet-500/20">
+                <i class="fa-solid fa-wave-square text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none flex items-center gap-2">
+                    JoiVis
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-violet-600/30 text-violet-300 border border-violet-500/40 px-1.5 py-0.5 rounded-md">v.2</span>
+                </h1>
+                <p class="text-xs text-gray-400 mt-0.5">Visualizer Generatetor</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Aspect Ratio Selector -->
+            <select id="aspect-ratio" class="bg-gray-800 border border-gray-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <option value="16:9">16:9 (YouTube)</option>
+                <option value="9:16">9:16 (TikTok/Reels)</option>
+                <option value="1:1">1:1 (Instagram)</option>
+            </select>
+
+            <!-- Export Video Button -->
+            <button id="btn-export" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg shadow-lg shadow-violet-600/25 flex items-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-video"></i>
+                <span id="export-btn-text">Export Video</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Left/Top: Canvas Preview & Audio Controls -->
+        <section class="flex-1 flex flex-col bg-gray-950 p-3 sm:p-5 overflow-hidden relative">
+            
+            <!-- Recording Indicator -->
+            <div id="recording-badge" class="hidden absolute top-6 left-6 z-20 bg-red-600/90 backdrop-blur text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-2 shadow-lg animate-pulse">
+                <span class="w-2.5 h-2.5 bg-white rounded-full"></span>
+                <span>MEREKAM VIDEO: <span id="record-timer">00:00</span></span>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="flex-1 flex items-center justify-center min-h-0 bg-gray-900/50 rounded-2xl border border-gray-800/80 p-2 sm:p-4 relative overflow-hidden">
+                <canvas id="visualizer-canvas" class="max-w-full max-h-full rounded-xl shadow-2xl bg-black object-contain"></canvas>
+            </div>
+
+            <!-- Audio Player Bar -->
+            <div class="mt-3 bg-gray-900 border border-gray-800 rounded-xl p-3 flex flex-wrap items-center gap-3 shrink-0">
+                <button id="btn-play-pause" class="w-10 h-10 rounded-full bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center transition shadow-md shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-play" id="play-icon"></i>
+                </button>
+
+                <div class="flex-1 min-w-[150px] flex flex-col gap-1">
+                    <div class="flex justify-between text-xs text-gray-400">
+                        <span id="audio-title" class="truncate max-w-[200px] font-medium text-gray-200">Demo Synth Beat (Siap Putar)</span>
+                        <span><span id="current-time">0:00</span> / <span id="duration-time">0:00</span></span>
+                    </div>
+                    <input type="range" id="seek-bar" value="0" min="0" max="100" step="0.1" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-volume-high text-gray-400 text-xs"></i>
+                    <input type="range" id="volume-bar" min="0" max="1" step="0.01" value="0.8" class="w-16 sm:w-20 h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                </div>
+            </div>
+        </section>
+
+        <!-- Right/Bottom: Control Panel -->
+        <aside class="w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-800 flex flex-col h-[45vh] lg:h-auto shrink-0">
+            
+            <!-- Tabs Navigation -->
+            <div class="flex border-b border-gray-800 bg-gray-900/90 shrink-0 overflow-x-auto">
+                <button class="tab-btn active flex-1 py-3 px-2 text-xs font-semibold border-b-2 border-violet-500 text-violet-400 flex flex-col items-center gap-1 cursor-pointer" data-tab="audio">
+                    <i class="fa-solid fa-music text-sm"></i>
+                    <span>Audio</span>
+                </button>
+                <button class="tab-btn flex-1 py-3 px-2 text-xs font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex flex-col items-center gap-1 cursor-pointer" data-tab="visual">
+                    <i class="fa-solid fa-chart-simple text-sm"></i>
+                    <span>Visual</span>
+                </button>
+                <button class="tab-btn flex-1 py-3 px-2 text-xs font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex flex-col items-center gap-1 cursor-pointer" data-tab="bg">
+                    <i class="fa-solid fa-image text-sm"></i>
+                    <span>Background</span>
+                </button>
+                <button class="tab-btn flex-1 py-3 px-2 text-xs font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex flex-col items-center gap-1 cursor-pointer" data-tab="text">
+                    <i class="fa-solid fa-font text-sm"></i>
+                    <span>Teks & Efek</span>
+                </button>
+                <button class="tab-btn flex-1 py-3 px-2 text-xs font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex flex-col items-center gap-1 cursor-pointer" data-tab="lyrics">
+                    <i class="fa-solid fa-align-center text-sm"></i>
+                    <span>Lirik</span>
+                </button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+                <!-- TAB 1: AUDIO -->
+                <div id="tab-audio" class="tab-content space-y-4">
+                    <div class="p-4 border-2 border-dashed border-gray-700 rounded-xl text-center hover:border-violet-500 transition bg-gray-800/30">
+                        <i class="fa-solid fa-cloud-arrow-up text-3xl text-violet-400 mb-2"></i>
+                        <p class="text-sm font-medium text-gray-200">Upload File Audio</p>
+                        <p class="text-xs text-gray-400 mt-1 mb-3">MP3, WAV, OGG, M4A</p>
+                        <label class="inline-block bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer transition">
+                            Pilih File Audio
+                            <input type="file" id="audio-upload" accept="audio/*" class="hidden">
+                        </label>
+                    </div>
+
+                    <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-800">
+                        <p class="text-xs font-semibold text-gray-300 mb-2">Atau Gunakan Audio Bawaan:</p>
+                        <button id="btn-demo-audio" class="w-full py-2 px-3 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-xs font-medium text-gray-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-drum text-violet-400"></i>
+                            Aktifkan Demo Synth Beat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: VISUALIZER -->
+                <div id="tab-visual" class="tab-content hidden space-y-4">
+                    <label class="flex items-center gap-2.5 cursor-pointer bg-gray-800/50 p-3 rounded-xl border border-gray-800">
+                        <input type="checkbox" id="vis-enable" checked class="w-4 h-4 rounded accent-violet-600">
+                        <span class="text-xs font-semibold text-gray-200">Tampilkan Visualisasi (On/Off)</span>
+                    </label>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Gaya Visualisasi</label>
+                        <select id="vis-style" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                            <option value="circle">Circular Spectrum (Cincin)</option>
+                            <option value="pill-wave">Symmetric Pill Wave (Ala Treblo)</option>
+                            <option value="bars">Classic Frequency Bars</option>
+                            <option value="mirror">Dual Mirror Bars</option>
+                            <option value="wave">Smooth Wave (Gelombang)</option>
+                            <option value="particles">Starburst Particles</option>
+                            <option value="pulse-ring">Pulse Ring (Lingkaran Berdenyut)</option>
+                            <option value="dna-helix">DNA Helix (Gelombang Ganda)</option>
+                            <option value="radial-wave">Radial Wave (Gelombang Melingkar)</option>
+                            <option value="playbar">Play Bar & Waktu (Progress + Timer)</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Warna Utama</label>
+                            <div class="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-lg p-1.5">
+                                <input type="color" id="vis-color-1" value="#8b5cf6" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0">
+                                <span id="vis-color-1-hex" class="text-xs text-gray-400 font-mono">#8b5cf6</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Warna Sekunder</label>
+                            <div class="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-lg p-1.5">
+                                <input type="color" id="vis-color-2" value="#ec4899" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0">
+                                <span id="vis-color-2-hex" class="text-xs text-gray-400 font-mono">#ec4899</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Sensitivitas / Skala</span>
+                            <span id="vis-scale-val" class="text-violet-400">1.2x</span>
+                        </div>
+                        <input type="range" id="vis-scale" min="0.5" max="2.5" step="0.1" value="1.2" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Efek Glow (Cahaya)</span>
+                            <span id="vis-glow-val" class="text-violet-400">15px</span>
+                        </div>
+                        <input type="range" id="vis-glow" min="0" max="40" step="1" value="15" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- TAB 3: BACKGROUND -->
+                <div id="tab-bg" class="tab-content hidden space-y-4">
+                    <div class="p-4 border-2 border-dashed border-gray-700 rounded-xl text-center hover:border-violet-500 transition bg-gray-800/30">
+                        <i class="fa-regular fa-image text-3xl text-fuchsia-400 mb-2"></i>
+                        <p class="text-sm font-medium text-gray-200">Upload Gambar Background</p>
+                        <p class="text-xs text-gray-400 mt-1 mb-3">JPG, PNG, WEBP</p>
+                        <div class="flex justify-center gap-2">
+                            <label class="bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer transition">
+                                Pilih Gambar
+                                <input type="file" id="bg-upload" accept="image/*" class="hidden">
+                            </label>
+                            <button id="btn-clear-bg" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Warna Background Solid (Jika tanpa gambar)</label>
+                        <input type="color" id="bg-color" value="#09090b" class="w-full h-9 rounded-lg cursor-pointer bg-gray-800 border border-gray-700 p-1">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Blur Gambar</span>
+                            <span id="bg-blur-val" class="text-violet-400">0px</span>
+                        </div>
+                        <input type="range" id="bg-blur" min="0" max="25" step="1" value="0" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Kegelapan Overlay (Dim)</span>
+                            <span id="bg-dim-val" class="text-violet-400">40%</span>
+                        </div>
+                        <input type="range" id="bg-dim" min="0" max="90" step="5" value="40" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <label class="flex items-center gap-2.5 cursor-pointer bg-gray-800/50 p-3 rounded-xl border border-gray-800">
+                        <input type="checkbox" id="bg-pulse" checked class="w-4 h-4 rounded accent-violet-600">
+                        <span class="text-xs font-medium text-gray-200">Efek Zoom Mengikuti Bass (Beat Pulse)</span>
+                    </label>
+                </div>
+
+                <!-- TAB 4: TEKS & EFEK -->
+                <div id="tab-text" class="tab-content hidden space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Teks Utama (Judul)</label>
+                        <input type="text" id="text-main" value="MIDNIGHT VIBES" placeholder="Masukkan judul lagu..." class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Sub-Teks (Artis / Keterangan)</label>
+                        <input type="text" id="text-sub" value="Audio Visualizer Studio" placeholder="Nama artis..." class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Jenis Font (16 Pilihan)</label>
+                        <select id="text-font" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                            <option value="Montserrat">Montserrat (Modern Bold)</option>
+                            <option value="Poppins">Poppins (Pop / Bersih)</option>
+                            <option value="Roboto">Roboto (Standar Modern)</option>
+                            <option value="Anton">Anton (Judul Tebal / Impact)</option>
+                            <option value="Bebas Neue">Bebas Neue (Tegas / Poster)</option>
+                            <option value="Orbitron">Orbitron (Futuristik / EDM)</option>
+                            <option value="Righteous">Righteous (Retro / Groovy)</option>
+                            <option value="Playfair Display">Playfair Display (Elegan / Klasik)</option>
+                            <option value="Pacifico">Pacifico (Tulisan Tangan / Santai)</option>
+                            <option value="Dancing Script">Dancing Script (Kaligrafi / Romantis)</option>
+                            <option value="Caveat">Caveat (Catatan Tangan)</option>
+                            <option value="Permanent Marker">Permanent Marker (Grafiti / Kuas)</option>
+                            <option value="Space Mono">Space Mono (Retro / Tech)</option>
+                            <option value="Cinzel">Cinzel (Sinematik / Epik)</option>
+                            <option value="Oswald">Oswald (Kompak / Kuat)</option>
+                            <option value="Inter">Inter (Bersih / Minimalis)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Ukuran Font Utama</span>
+                            <span id="text-size-val" class="text-violet-400">64px</span>
+                        </div>
+                        <input type="range" id="text-size" min="20" max="150" step="2" value="64" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Efek Teks</label>
+                            <select id="text-effect" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-2 text-xs text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                                <option value="neon">Neon Glow</option>
+                                <option value="shadow">Drop Shadow</option>
+                                <option value="glitch">Glitch / RGB</option>
+                                <option value="3d">3D Extrude</option>
+                                <option value="outline">Outline (Garis Tepi)</option>
+                                <option value="none">Tanpa Efek</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Warna Teks</label>
+                            <input type="color" id="text-color" value="#ffffff" class="w-full h-9 rounded-lg cursor-pointer bg-gray-800 border border-gray-700 p-1">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Posisi Vertikal Teks</span>
+                            <span id="text-y-val" class="text-violet-400">50%</span>
+                        </div>
+                        <input type="range" id="text-y" min="10" max="90" step="1" value="50" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <label class="flex items-center gap-2.5 cursor-pointer bg-gray-800/50 p-3 rounded-xl border border-gray-800">
+                        <input type="checkbox" id="text-pulse" checked class="w-4 h-4 rounded accent-violet-600">
+                        <span class="text-xs font-medium text-gray-200">Teks Berdenyut Mengikuti Bass</span>
+                    </label>
+                </div>
+
+                <!-- TAB 5: LIRIK -->
+                <div id="tab-lyrics" class="tab-content hidden space-y-4">
+                    <label class="flex items-center gap-2.5 cursor-pointer bg-gray-800/50 p-3 rounded-xl border border-gray-800">
+                        <input type="checkbox" id="lyrics-enable" class="w-4 h-4 rounded accent-violet-600">
+                        <span class="text-xs font-semibold text-gray-200">Tampilkan Lirik di Kanvas</span>
+                    </label>
+
+                    <div class="bg-gray-800/50 p-3 rounded-xl border border-gray-800 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-key text-violet-400 text-xs"></i>
+                            <div>
+                                <p class="text-xs font-semibold text-gray-200">Gemini API Key</p>
+                                <p id="apikey-status-badge" class="text-[10px] text-amber-400">Belum diatur</p>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-open-apikey-modal" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            Atur Key
+                        </button>
+                    </div>
+
+                    <div class="p-3 border border-dashed border-gray-700 rounded-xl text-center bg-gray-800/30 space-y-2.5">
+                        <p class="text-xs text-gray-300">Deteksi Otomatis atau Upload File (.lrc / .txt)</p>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <button id="btn-auto-lyrics" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1.5 shadow-md">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span id="auto-lyrics-text">Deteksi Lirik AI</span>
+                            </button>
+                            <label class="inline-block bg-gray-700 hover:bg-gray-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition">
+                                Pilih File LRC
+                                <input type="file" id="lyrics-upload" accept=".lrc,.txt" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Editor Lirik (Format LRC atau Teks Biasa)</label>
+                        <textarea id="lyrics-input" rows="5" placeholder="[00:05.00] Baris lirik pertama&#10;[00:10.50] Baris lirik kedua" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2.5 text-xs text-gray-200 font-mono focus:outline-none focus:ring-2 focus:ring-violet-500">[00:00.00] ♪ Musik Dimulai ♪
+[00:04.00] Rasakan irama dan visualnya
+[00:08.00] Unggah file .lrc untuk sinkronisasi otomatis</textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-300">Ukuran Font Lirik</span>
+                            <span id="lyrics-size-val" class="text-violet-400">32px</span>
+                        </div>
+                        <input type="range" id="lyrics-size" min="16" max="80" step="2" value="32" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-gray-300">Posisi Vertikal</span>
+                                <span id="lyrics-y-val" class="text-violet-400">80%</span>
+                            </div>
+                            <input type="range" id="lyrics-y" min="15" max="92" step="1" value="80" class="w-full h-1.5 bg-gray-700 rounded-lg cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Warna Lirik</label>
+                            <input type="color" id="lyrics-color" value="#f3f4f6" class="w-full h-8 rounded-lg cursor-pointer bg-gray-800 border border-gray-700 p-1">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Font Lirik</label>
+                        <select id="lyrics-font" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                            <option value="Montserrat">Montserrat</option>
+                            <option value="Poppins">Poppins</option>
+                            <option value="Roboto">Roboto</option>
+                            <option value="Anton">Anton</option>
+                            <option value="Bebas Neue">Bebas Neue</option>
+                            <option value="Orbitron">Orbitron</option>
+                            <option value="Righteous">Righteous</option>
+                            <option value="Playfair Display">Playfair Display</option>
+                            <option value="Pacifico">Pacifico</option>
+                            <option value="Dancing Script">Dancing Script</option>
+                            <option value="Caveat">Caveat</option>
+                            <option value="Permanent Marker">Permanent Marker</option>
+                            <option value="Space Mono">Space Mono</option>
+                            <option value="Cinzel">Cinzel</option>
+                            <option value="Oswald">Oswald</option>
+                            <option value="Inter">Inter</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-gray-800/50 p-3 rounded-xl border border-gray-800 space-y-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Mode Tampilan Lirik</label>
+                            <select id="lyrics-mode" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                                <option value="scroll">Scrolling + Highlight (Ala Treblo)</option>
+                                <option value="single">Satu Baris (Karaoke Klasik)</option>
+                            </select>
+                        </div>
+                        <label class="flex items-center gap-2.5 cursor-pointer">
+                            <input type="checkbox" id="lyrics-karaoke" checked class="w-4 h-4 rounded accent-violet-600">
+                            <span class="text-xs font-semibold text-gray-200">Efek Karaoke (Sorot Berjalan)</span>
+                        </label>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs text-gray-400">Warna Sorotan Karaoke</span>
+                            <input type="color" id="lyrics-karaoke-color" value="#f43f5e" class="w-10 h-7 rounded cursor-pointer bg-gray-800 border border-gray-700 p-0.5">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+    </main>
+
+    <!-- Hidden Audio Element for Uploaded Files -->
+    <audio id="audio-element" crossorigin="anonymous"></audio>
+
+    <script>
+        /**
+         * Audio Visualizer Studio - Core Logic
+         * Menggunakan Web Audio API, HTML5 Canvas, dan MediaRecorder API
+         */
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+        const audioEl = document.getElementById('audio-element');
+        
+        // Controls
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const playIcon = document.getElementById('play-icon');
+        const seekBar = document.getElementById('seek-bar');
+        const volumeBar = document.getElementById('volume-bar');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationTimeEl = document.getElementById('duration-time');
+        const audioTitleEl = document.getElementById('audio-title');
+        const aspectRatioSelect = document.getElementById('aspect-ratio');
+        const btnExport = document.getElementById('btn-export');
+        const exportBtnText = document.getElementById('export-btn-text');
+        const recordingBadge = document.getElementById('recording-badge');
+        const recordTimerEl = document.getElementById('record-timer');
+
+        // --- State ---
+        let audioCtx = null;
+        let analyser = null;
+        let sourceNode = null;
+        let destNode = null; // Untuk merekam audio ke video
+        let gainNode = null;
+        let dataArray = null;
+        let bufferLength = 0;
+
+        let isPlaying = false;
+        let isDemoMode = true;
+        let demoInterval = null;
+        let uploadedAudioFile = null;
+
+        let bgImage = null;
+        let particles = [];
+        let parsedLyrics = [];
+        let demoStartTime = 0;
+        let smoothLyricsIndex = 0;
+
+        // Recording State
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        let recordSeconds = 0;
+        let recordTimerInterval = null;
+
+        // --- Toast Notification Helper ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-gray-800 border-violet-500 text-gray-100',
+                success: 'bg-emerald-900/90 border-emerald-500 text-emerald-100',
+                error: 'bg-red-900/90 border-red-500 text-red-100'
+            };
+            toast.className = `px-4 py-2.5 rounded-xl border-l-4 shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 transform translate-x-0 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Tab Switching ---
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active', 'border-violet-500', 'text-violet-400');
+                    b.classList.add('border-transparent', 'text-gray-400');
+                });
+                btn.classList.add('active', 'border-violet-500', 'text-violet-400');
+                btn.classList.remove('border-transparent', 'text-gray-400');
+
+                const target = btn.getAttribute('data-tab');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                document.getElementById(`tab-${target}`).classList.remove('hidden');
+            });
+        });
+
+        // --- Canvas Resolution & Aspect Ratio ---
+        function updateCanvasResolution() {
+            const ratio = aspectRatioSelect.value;
+            if (ratio === '16:9') {
+                canvas.width = 1280;
+                canvas.height = 720;
+            } else if (ratio === '9:16') {
+                canvas.width = 720;
+                canvas.height = 1280;
+            } else if (ratio === '1:1') {
+                canvas.width = 1080;
+                canvas.height = 1080;
+            }
+        }
+        aspectRatioSelect.addEventListener('change', updateCanvasResolution);
+
+        // --- Web Audio API Initialization ---
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+
+                gainNode = audioCtx.createGain();
+                gainNode.gain.value = parseFloat(volumeBar.value);
+
+                destNode = audioCtx.createMediaStreamDestination();
+
+                // Connect graph: analyser -> gain -> speakers & mediaStreamDestination
+                analyser.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                gainNode.connect(destNode);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // --- Demo Synth Beat Generator ---
+        function triggerDemoBeat() {
+            if (!audioCtx || !isPlaying || !isDemoMode) return;
+            const now = audioCtx.currentTime;
+
+            // Kick drum
+            const osc = audioCtx.createOscillator();
+            const kickGain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.15);
+            kickGain.gain.setValueAtTime(0.8, now);
+            kickGain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.connect(kickGain);
+            kickGain.connect(analyser);
+            osc.start(now);
+            osc.stop(now + 0.3);
+
+            // Synth chord pluck
+            const freqs = [261.63, 329.63, 392.00, 523.25];
+            const randomFreq = freqs[Math.floor(Math.random() * freqs.length)];
+            const synthOsc = audioCtx.createOscillator();
+            const synthGain = audioCtx.createGain();
+            synthOsc.type = 'triangle';
+            synthOsc.frequency.setValueAtTime(randomFreq, now);
+            synthGain.gain.setValueAtTime(0.25, now);
+            synthGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            synthOsc.connect(synthGain);
+            synthGain.connect(analyser);
+            synthOsc.start(now);
+            synthOsc.stop(now + 0.25);
+        }
+
+        function startDemoLoop() {
+            stopDemoLoop();
+            demoStartTime = Date.now();
+            triggerDemoBeat();
+            demoInterval = setInterval(triggerDemoBeat, 480); // ~125 BPM
+        }
+
+        function stopDemoLoop() {
+            if (demoInterval) {
+                clearInterval(demoInterval);
+                demoInterval = null;
+            }
+        }
+
+        // --- Play / Pause Logic ---
+        btnPlayPause.addEventListener('click', () => {
+            initAudioContext();
+            if (isDemoMode) {
+                isPlaying = !isPlaying;
+                if (isPlaying) {
+                    startDemoLoop();
+                    playIcon.classList.replace('fa-play', 'fa-pause');
+                } else {
+                    stopDemoLoop();
+                    playIcon.classList.replace('fa-pause', 'fa-play');
+                }
+            } else {
+                if (audioEl.paused) {
+                    audioEl.play().then(() => {
+                        isPlaying = true;
+                        playIcon.classList.replace('fa-play', 'fa-pause');
+                    }).catch(err => {
+                        showToast('Gagal memutar audio: ' + err.message, 'error');
+                    });
+                } else {
+                    audioEl.pause();
+                    isPlaying = false;
+                    playIcon.classList.replace('fa-pause', 'fa-play');
+                }
+            }
+        });
+
+        // --- Audio File Upload ---
+        document.getElementById('audio-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            uploadedAudioFile = file;
+            initAudioContext();
+            stopDemoLoop();
+            isDemoMode = false;
+
+            const fileURL = URL.createObjectURL(file);
+            audioEl.src = fileURL;
+            audioTitleEl.textContent = file.name;
+
+            // Set Teks Utama otomatis ke nama file audio (tanpa ekstensi), tetap bisa diubah manual
+            const cleanName = file.name.replace(/\.[^/.]+$/, "");
+            document.getElementById('text-main').value = cleanName;
+
+            if (!sourceNode) {
+                sourceNode = audioCtx.createMediaElementSource(audioEl);
+                sourceNode.connect(analyser);
+            }
+
+            audioEl.play().then(() => {
+                isPlaying = true;
+                playIcon.classList.replace('fa-play', 'fa-pause');
+                showToast('Audio berhasil dimuat!', 'success');
+            }).catch(err => {
+                showToast('Klik tombol Play untuk memulai audio.', 'info');
+            });
+        });
+
+        // --- Switch Back to Demo Audio ---
+        document.getElementById('btn-demo-audio').addEventListener('click', () => {
+            initAudioContext();
+            audioEl.pause();
+            isDemoMode = true;
+            isPlaying = true;
+            audioTitleEl.textContent = 'Demo Synth Beat (Aktif)';
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            startDemoLoop();
+            showToast('Demo Synth Beat diaktifkan!', 'success');
+        });
+
+        // --- Audio Time & Seek Bar ---
+        function formatTime(sec) {
+            if (isNaN(sec)) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        audioEl.addEventListener('timeupdate', () => {
+            if (isDemoMode) return;
+            currentTimeEl.textContent = formatTime(audioEl.currentTime);
+            durationTimeEl.textContent = formatTime(audioEl.duration);
+            if (audioEl.duration) {
+                seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
+            }
+        });
+
+        audioEl.addEventListener('ended', () => {
+            isPlaying = false;
+            playIcon.classList.replace('fa-pause', 'fa-play');
+        });
+
+        seekBar.addEventListener('input', () => {
+            if (!isDemoMode && audioEl.duration) {
+                audioEl.currentTime = (seekBar.value / 100) * audioEl.duration;
+            }
+        });
+
+        volumeBar.addEventListener('input', () => {
+            if (gainNode) {
+                gainNode.gain.value = parseFloat(volumeBar.value);
+            }
+            audioEl.volume = parseFloat(volumeBar.value);
+        });
+
+        // --- Background Image Upload ---
+        document.getElementById('bg-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const img = new Image();
+            img.onload = () => {
+                bgImage = img;
+                showToast('Background berhasil dipasang!', 'success');
+            };
+            img.src = URL.createObjectURL(file);
+        });
+
+        document.getElementById('btn-clear-bg').addEventListener('click', () => {
+            bgImage = null;
+            showToast('Background gambar dihapus.', 'info');
+        });
+
+        // --- UI Label Bindings ---
+        function bindLabel(inputId, labelId, suffix = '') {
+            const input = document.getElementById(inputId);
+            const label = document.getElementById(labelId);
+            if (!input || !label) return;
+            input.addEventListener('input', () => {
+                label.textContent = input.value + suffix;
+            });
+        }
+
+        bindLabel('vis-color-1', 'vis-color-1-hex');
+        bindLabel('vis-color-2', 'vis-color-2-hex');
+        bindLabel('vis-scale', 'vis-scale-val', 'x');
+        bindLabel('vis-glow', 'vis-glow-val', 'px');
+        bindLabel('bg-blur', 'bg-blur-val', 'px');
+        bindLabel('bg-dim', 'bg-dim-val', '%');
+        bindLabel('text-size', 'text-size-val', 'px');
+        bindLabel('text-y', 'text-y-val', '%');
+        bindLabel('lyrics-size', 'lyrics-size-val', 'px');
+        bindLabel('lyrics-y', 'lyrics-y-val', '%');
+
+        // --- Lyrics Parser & Upload ---
+        function parseLyricsText(rawText) {
+            const lines = rawText.split('\n');
+            const lrcRegex = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)/;
+            const result = [];
+
+            lines.forEach(line => {
+                const match = line.match(lrcRegex);
+                if (match) {
+                    const min = parseInt(match[1], 10);
+                    const sec = parseInt(match[2], 10);
+                    const ms = match[3] ? parseInt(match[3].padEnd(3, '0'), 10) : 0;
+                    const time = min * 60 + sec + ms / 1000;
+                    const text = match[4].trim();
+                    if (text) result.push({ time, text });
+                }
+            });
+
+            // Jika tidak ada timestamp LRC, anggap teks biasa (tampil statis)
+            if (result.length === 0 && rawText.trim().length > 0) {
+                result.push({ time: 0, text: rawText.trim().split('\n')[0] });
+            }
+            parsedLyrics = result.sort((a, b) => a.time - b.time);
+        }
+
+        document.getElementById('lyrics-input').addEventListener('input', (e) => {
+            parseLyricsText(e.target.value);
+        });
+
+        document.getElementById('lyrics-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                document.getElementById('lyrics-input').value = ev.target.result;
+                parseLyricsText(ev.target.result);
+                document.getElementById('lyrics-enable').checked = true;
+                showToast('File lirik berhasil dimuat!', 'success');
+            };
+            reader.readAsText(file);
+        });
+
+        // Inisialisasi lirik default
+        parseLyricsText(document.getElementById('lyrics-input').value);
+
+        // --- Gemini API Key Input & Storage ---
+        const apiKeyModal = document.getElementById('apikey-modal');
+        const apiKeyInput = document.getElementById('gemini-api-key');
+        const apiKeyStatusBadge = document.getElementById('apikey-status-badge');
+
+        function updateApiKeyStatus(key) {
+            if (key && key.trim().length > 0) {
+                apiKeyStatusBadge.textContent = 'Tersimpan ✓';
+                apiKeyStatusBadge.className = 'text-[10px] text-emerald-400 font-medium';
+            } else {
+                apiKeyStatusBadge.textContent = 'Belum diatur';
+                apiKeyStatusBadge.className = 'text-[10px] text-amber-400';
+            }
+        }
+
+        const savedApiKey = localStorage.getItem('joivis_gemini_api_key');
+        if (savedApiKey) {
+            apiKeyInput.value = savedApiKey;
+        }
+        updateApiKeyStatus(savedApiKey);
+
+        apiKeyInput.addEventListener('input', (e) => {
+            const val = e.target.value.trim();
+            localStorage.setItem('joivis_gemini_api_key', val);
+            updateApiKeyStatus(val);
+        });
+
+        document.getElementById('btn-open-apikey-modal').addEventListener('click', () => {
+            apiKeyModal.classList.remove('hidden');
+        });
+
+        function closeApiKeyModal() {
+            apiKeyModal.classList.add('hidden');
+        }
+
+        document.getElementById('btn-close-apikey-modal').addEventListener('click', closeApiKeyModal);
+        document.getElementById('btn-save-apikey-modal').addEventListener('click', () => {
+            closeApiKeyModal();
+            if (apiKeyInput.value.trim()) {
+                showToast('Gemini API Key disimpan!', 'success');
+            }
+        });
+        apiKeyModal.addEventListener('click', (e) => {
+            if (e.target === apiKeyModal) closeApiKeyModal();
+        });
+
+        document.getElementById('btn-toggle-apikey').addEventListener('click', () => {
+            const eyeIcon = document.getElementById('apikey-eye-icon');
+            if (apiKeyInput.type === 'password') {
+                apiKeyInput.type = 'text';
+                eyeIcon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                apiKeyInput.type = 'password';
+                eyeIcon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+
+        // --- Deteksi Lirik Otomatis (Gemini AI) ---
+        document.getElementById('btn-auto-lyrics').addEventListener('click', async () => {
+            if (!uploadedAudioFile) {
+                showToast('Silakan unggah file audio terlebih dahulu!', 'error');
+                return;
+            }
+            const apiKey = document.getElementById('gemini-api-key').value.trim();
+            if (!apiKey) {
+                showToast('Masukkan Gemini API Key terlebih dahulu!', 'error');
+                apiKeyModal.classList.remove('hidden');
+                return;
+            }
+            if (uploadedAudioFile.size > 15 * 1024 * 1024) {
+                showToast('Ukuran file maksimal 15MB untuk deteksi AI.', 'error');
+                return;
+            }
+
+            const btnText = document.getElementById('auto-lyrics-text');
+            const originalText = btnText.textContent;
+            btnText.textContent = 'Mendeteksi...';
+
+            try {
+                const base64Audio = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(uploadedAudioFile);
+                });
+
+                const mimeType = uploadedAudioFile.type || 'audio/mp3';
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                {
+                                    text: 'Transkrip lirik lagu dari audio ini ke dalam format LRC yang akurat dengan timestamp [mm:ss.xx] di setiap barisnya. Hanya berikan hasil LRC tanpa teks tambahan atau markdown.'
+                                },
+                                {
+                                    inlineData: {
+                                        mimeType: mimeType,
+                                        data: base64Audio
+                                    }
+                                }
+                            ]
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                const lyricsResult = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleanLyrics = lyricsResult.replace(/```lrc|```/g, '').trim();
+
+                if (cleanLyrics) {
+                    document.getElementById('lyrics-input').value = cleanLyrics;
+                    parseLyricsText(cleanLyrics);
+                    document.getElementById('lyrics-enable').checked = true;
+                    showToast('Lirik berhasil dideteksi!', 'success');
+                } else {
+                    showToast('Tidak ada lirik yang terdeteksi.', 'info');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mendeteksi lirik: ' + err.message, 'error');
+            } finally {
+                btnText.textContent = originalText;
+            }
+        });
